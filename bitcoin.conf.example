@@ -1,0 +1,28 @@
+# Bitcoin Core Configuration Example
+# Copy this file to bitcoin.conf and adjust as needed
+
+# Network (mainnet, testnet, regtest)
+testnet=1
+
+# RPC Settings
+server=1
+rpcuser=bitcoinrpc
+rpcpassword=change_this_to_a_strong_password
+rpcallowip=0.0.0.0/0
+rpcbind=0.0.0.0
+
+# Transaction Index (recommended for full transaction queries)
+txindex=1
+
+# Memory Pool
+maxmempool=300
+
+# Pruning (optional - set to 0 to disable, or specify size in MB)
+# prune=0
+
+# Network Settings
+listen=1
+discover=1
+
+# Logging
+debug=0

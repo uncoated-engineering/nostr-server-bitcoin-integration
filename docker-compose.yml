@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  nostr-bitcoin-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nostr-bitcoin-bridge
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      # Nostr Relay Configuration
+      - PORT=8080
+      - RELAY_NAME=${RELAY_NAME:-Bitcoin Nostr Bridge}
+      - RELAY_DESCRIPTION=${RELAY_DESCRIPTION:-A Nostr relay that publishes Bitcoin blockchain and mempool data}
+      - RELAY_PUBKEY=${RELAY_PUBKEY:-}
+      - RELAY_CONTACT=${RELAY_CONTACT:-}
+
+      # Bitcoin Core RPC Configuration
+      - BITCOIN_RPC_HOST=${BITCOIN_RPC_HOST:-bitcoin}
+      - BITCOIN_RPC_PORT=${BITCOIN_RPC_PORT:-8332}
+      - BITCOIN_RPC_USER=${BITCOIN_RPC_USER:-bitcoinrpc}
+      - BITCOIN_RPC_PASSWORD=${BITCOIN_RPC_PASSWORD}
+      - BITCOIN_RPC_TIMEOUT=${BITCOIN_RPC_TIMEOUT:-30000}
+
+      # Publishing Configuration
+      - PUBLISH_BLOCKS=${PUBLISH_BLOCKS:-true}
+      - PUBLISH_TRANSACTIONS=${PUBLISH_TRANSACTIONS:-true}
+      - PUBLISH_MEMPOOL=${PUBLISH_MEMPOOL:-true}
+      - MEMPOOL_POLL_INTERVAL=${MEMPOOL_POLL_INTERVAL:-10000}
+      - BLOCK_POLL_INTERVAL=${BLOCK_POLL_INTERVAL:-5000}
+
+      # Storage Configuration
+      - MAX_EVENTS_IN_MEMORY=${MAX_EVENTS_IN_MEMORY:-10000}
+      - EVENT_RETENTION_HOURS=${EVENT_RETENTION_HOURS:-168}
+
+      # Logging
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_FILE=/app/logs/nostr-bridge.log
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - bitcoin-network
+    depends_on:
+      - bitcoin
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Bitcoin Core (optional - remove if using external node)
+  bitcoin:
+    image: btcpayserver/bitcoin:24.0
+    container_name: bitcoin-core
+    restart: unless-stopped
+    ports:
+      - "8332:8332"
+      - "8333:8333"
+    environment:
+      BITCOIN_NETWORK: ${BITCOIN_NETWORK:-testnet}
+    volumes:
+      - bitcoin-data:/data
+      - ./bitcoin.conf:/data/.bitcoin/bitcoin.conf:ro
+    networks:
+      - bitcoin-network
+    command: >
+      bitcoind
+      -datadir=/data/.bitcoin
+      -conf=/data/.bitcoin/bitcoin.conf
+
+networks:
+  bitcoin-network:
+    driver: bridge
+
+volumes:
+  bitcoin-data:
